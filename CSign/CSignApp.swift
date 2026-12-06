@@ -2,26 +2,39 @@ import SwiftUI
 
 @main
 struct CSignApp: App {
+    @StateObject private var model = AppModel()
+    @StateObject private var logger = AppLogger.shared
+    @StateObject private var installer = Installer.shared
+
     var body: some Scene {
         WindowGroup {
-            ContentView()
-                .preferredColorScheme(.dark)
+            ZStack {
+                if model.onboarded {
+                    RootView()
+                        .transition(.opacity.combined(with: .scale(scale: 1.02)))
+                } else {
+                    OnboardingView()
+                        .transition(.opacity)
+                }
+            }
+            .animation(.easeInOut(duration: 0.45), value: model.onboarded)
+            .environmentObject(model)
+            .environmentObject(logger)
+            .environmentObject(installer)
+            .environment(\.m3, model.palette)
+            .tint(model.palette.primary)
+            .preferredColorScheme(.dark)
+            .onAppear {
+                AppLogger.shared.log("CSign запущен (\(Bundle.main.versionString))")
+            }
         }
     }
 }
 
-struct ContentView: View {
-    var body: some View {
-        ZStack {
-            Color(red: 0.07, green: 0.07, blue: 0.08).ignoresSafeArea()
-            VStack(spacing: 12) {
-                Image(systemName: "signature")
-                    .font(.system(size: 48, weight: .medium))
-                    .foregroundStyle(Color(red: 0.82, green: 0.74, blue: 1.0))
-                Text("CSign")
-                    .font(.largeTitle.weight(.semibold))
-                    .foregroundStyle(.white)
-            }
-        }
+extension Bundle {
+    var versionString: String {
+        let v = infoDictionary?["CFBundleShortVersionString"] as? String ?? "?"
+        let b = infoDictionary?["CFBundleVersion"] as? String ?? "?"
+        return "v\(v) (\(b))"
     }
 }
