@@ -1,0 +1,21 @@
+name: CSign
+options:
+  bundleIdPrefix: com.csign
+  deploymentTarget:
+    iOS: "16.0"
+targets:
+  CSign:
+    type: application
+    platform: iOS
+    sources: [CSign]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.csign.app
+        MARKETING_VERSION: "0.1.0"
+        CURRENT_PROJECT_VERSION: "1"
+        SWIFT_VERSION: "5.0"
+        TARGETED_DEVICE_FAMILY: "1,2"
+        GENERATE_INFOPLIST_FILE: YES
+        INFOPLIST_KEY_CFBundleDisplayName: CSign
+        INFOPLIST_KEY_UILaunchScreen_Generation: YES
+        INFOPLIST_KEY_UIUserInterfaceStyle: Dark
