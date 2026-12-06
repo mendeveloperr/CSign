@@ -107,7 +107,7 @@ struct AppearanceSettingsView: View {
         M3Screen(title: "Оформление") {
             VStack(alignment: .leading, spacing: 14) {
                 Text("Цвет акцента").font(M3Font.labelLarge).foregroundStyle(p.primary).padding(.horizontal, 4)
-                HStack(spacing: 12) {
+                LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: 4), spacing: 16) {
                     ForEach(M3Accent.allCases) { accent in
                         let pal = accent.palette
                         let selected = model.accent == accent
@@ -117,12 +117,16 @@ struct AppearanceSettingsView: View {
                         } label: {
                             VStack(spacing: 8) {
                                 ZStack {
-                                    Circle().fill(pal.primaryContainer)
-                                    Circle().trim(from: 0, to: 0.5).fill(pal.primary).rotationEffect(.degrees(-45))
+                                    // M3 dynamic-colour swatch: primary on top, secondary + tertiary below
+                                    Circle().fill(pal.secondaryContainer)
+                                    Circle().trim(from: 0.5, to: 1).fill(pal.primary)
+                                    Circle().trim(from: 0.25, to: 0.5).fill(pal.tertiary)
                                     if selected {
                                         Image(systemName: "checkmark")
                                             .font(.system(size: 16, weight: .bold))
                                             .foregroundStyle(pal.onPrimary)
+                                            .frame(width: 26, height: 26)
+                                            .background(pal.primary, in: Circle())
                                     }
                                 }
                                 .frame(width: 52, height: 52)

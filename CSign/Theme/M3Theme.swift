@@ -32,6 +32,7 @@ struct M3Palette: Equatable {
 
 enum M3Accent: String, CaseIterable, Identifiable {
     case lavender, ocean, mint, peach, rose
+    case indigo, sky, teal, forest, lemon, coral, ruby, grape, mono
 
     var id: String { rawValue }
 
@@ -42,11 +43,39 @@ enum M3Accent: String, CaseIterable, Identifiable {
         case .mint: return "Мята"
         case .peach: return "Персик"
         case .rose: return "Роза"
+        case .indigo: return "Индиго"
+        case .sky: return "Небо"
+        case .teal: return "Бирюза"
+        case .forest: return "Лес"
+        case .lemon: return "Лимон"
+        case .coral: return "Коралл"
+        case .ruby: return "Рубин"
+        case .grape: return "Виноград"
+        case .mono: return "Графит"
         }
+    }
+
+    private static func make(_ primary: UInt32, _ onPrimary: UInt32, _ container: UInt32, _ onContainer: UInt32,
+                             _ secContainer: UInt32, _ onSecContainer: UInt32,
+                             _ tertiary: UInt32, _ tertContainer: UInt32, _ onTertContainer: UInt32) -> M3Palette {
+        M3Palette(primary: Color(hex: primary), onPrimary: Color(hex: onPrimary),
+                  primaryContainer: Color(hex: container), onPrimaryContainer: Color(hex: onContainer),
+                  secondaryContainer: Color(hex: secContainer), onSecondaryContainer: Color(hex: onSecContainer),
+                  tertiary: Color(hex: tertiary), tertiaryContainer: Color(hex: tertContainer),
+                  onTertiaryContainer: Color(hex: onTertContainer))
     }
 
     var palette: M3Palette {
         switch self {
+        case .indigo: return Self.make(0xBAC3FF, 0x08218A, 0x2A3B9F, 0xDEE0FF, 0x424659, 0xDFE1F9, 0xE4BAD9, 0x5C3D58, 0xFFD7F5)
+        case .sky: return Self.make(0x8CCDFF, 0x00344F, 0x004B70, 0xCAE6FF, 0x374955, 0xD3E5F5, 0xCEC0E8, 0x4C4165, 0xEBDCFF)
+        case .teal: return Self.make(0x53DBC9, 0x003731, 0x005048, 0x74F8E5, 0x334B47, 0xCCE8E2, 0xADCAE6, 0x2D4960, 0xCCE5FF)
+        case .forest: return Self.make(0x88D982, 0x003A03, 0x1A5317, 0xA3F69C, 0x3A4B37, 0xD5E8CF, 0xA0CFD4, 0x1F4D52, 0xBCEBF0)
+        case .lemon: return Self.make(0xD9C846, 0x373100, 0x504700, 0xF6E463, 0x4B4733, 0xE9E2C8, 0xA6D0B5, 0x274E39, 0xC2ECD1)
+        case .coral: return Self.make(0xFFB59D, 0x5D1900, 0x7F2B0F, 0xFFDBD0, 0x5D4037, 0xFFDBD0, 0xD8C58D, 0x52461A, 0xF5E1A7)
+        case .ruby: return Self.make(0xFFB3B0, 0x680010, 0x8F1A22, 0xFFDAD7, 0x5C3F3D, 0xFFDAD7, 0xE2C28C, 0x594319, 0xFFDEA6)
+        case .grape: return Self.make(0xEBB2FF, 0x520071, 0x702A8C, 0xF8D8FF, 0x52405A, 0xF2DCF8, 0xF5B7B6, 0x663B3B, 0xFFDAD9)
+        case .mono: return Self.make(0xE3E2E6, 0x2F3033, 0x46474A, 0xE3E2E6, 0x45474A, 0xE1E2E6, 0xC8C6CA, 0x47464A, 0xE4E1E6)
         case .lavender:
             return M3Palette(primary: Color(hex: 0xCFBCFF), onPrimary: Color(hex: 0x381E72),
                              primaryContainer: Color(hex: 0x4F378A), onPrimaryContainer: Color(hex: 0xE9DDFF),
