@@ -44,15 +44,46 @@ final class AppModel: ObservableObject {
     @AppStorage("manifestService") var manifestService = Installer.defaultManifestService
     @AppStorage("autoInstall") var autoInstall = false
 
+    @AppStorage("surfaceStyle") var surfaceRaw = M3SurfaceStyle.dark.rawValue
+    @AppStorage("shapeStyle") var shapeRaw = M3ShapeStyle.expressive.rawValue
+
     @Published var certificates: [Certificate] = []
     @Published var signedApps: [SignedApp] = []
     @Published var tab: AppTab = .home
+
+    /// Files opened into CSign from other apps ("Открыть в CSign").
+    @Published var pendingIPA: URL?
+    @Published var pendingCertificateFiles: [URL] = []
+
+    var surfaceStyle: M3SurfaceStyle { M3SurfaceStyle(rawValue: surfaceRaw) ?? .dark }
+    var shapeStyle: M3ShapeStyle { M3ShapeStyle(rawValue: shapeRaw) ?? .expressive }
+    var style: M3Style { M3Style(shapes: shapeStyle) }
+
+    func handleOpen(_ url: URL) {
+        guard url.isFileURL else { return }
+        do {
+            let local = try importPickedFile(url)
+            AppLogger.shared.log("Открыт файл из другого приложения: \(local.lastPathComponent)")
+            switch ImportKind(local) {
+            case .ipa:
+                pendingIPA = local
+                tab = .sign
+            case .p12, .provision:
+                pendingCertificateFiles.append(local)
+                tab = .sign
+            case .unknown:
+                AppLogger.shared.log("Неизвестный тип файла: \(local.lastPathComponent)", .warning)
+            }
+        } catch {
+            AppLogger.shared.log("Не удалось открыть \(url.lastPathComponent): \(error.localizedDescription)", .error)
+        }
+    }
 
     private let certsIndex = Storage.documents.appendingPathComponent("certificates.json")
     private let signedIndex = Storage.documents.appendingPathComponent("signed.json")
 
     var accent: M3Accent { M3Accent(rawValue: accentRaw) ?? .lavender }
-    var palette: M3Palette { accent.palette }
+    var palette: M3Palette { accent.palette.with(surface: surfaceStyle) }
 
     var selectedCertificate: Certificate? {
         certificates.first { $0.id.uuidString == selectedCertificateID } ?? certificates.first { !$0.isExpired }

@@ -56,6 +56,15 @@ struct HomeView: View {
     }
 
     private var header: some View {
+        ZStack(alignment: .topTrailing) {
+            M3ShapeCluster()
+                .opacity(0.55)
+                .offset(x: 40, y: -10)
+            headerText
+        }
+    }
+
+    private var headerText: some View {
         VStack(alignment: .leading, spacing: 6) {
             HStack(spacing: 8) {
                 Image(systemName: greetingIcon)
@@ -75,6 +84,7 @@ struct HomeView: View {
         }
         .padding(.top, 24)
         .padding(.horizontal, 4)
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     // MARK: Quick actions
@@ -86,7 +96,7 @@ struct HomeView: View {
                 withAnimation(.spring(response: 0.4, dampingFraction: 0.8)) { model.tab = .sign }
             } label: {
                 VStack(alignment: .leading, spacing: 18) {
-                    M3IconBadge(systemName: "plus", tint: p.primaryContainer, background: p.onPrimaryContainer, size: 44)
+                    M3IconBadge(systemName: "plus", tint: p.primaryContainer, background: p.onPrimaryContainer, size: 44, shape: .cookie9)
                     VStack(alignment: .leading, spacing: 2) {
                         Text("Подписать").font(M3Font.titleMedium)
                         Text("Выбрать IPA").font(M3Font.bodyMedium).opacity(0.8)
@@ -213,9 +223,17 @@ struct FloatingQuoteCard: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Image(systemName: "quote.opening")
-                .font(.system(size: 22, weight: .bold))
-                .foregroundStyle(p.tertiary)
+            HStack {
+                Image(systemName: "quote.opening")
+                    .font(.system(size: 22, weight: .bold))
+                    .foregroundStyle(p.tertiary)
+                Spacer()
+                HStack(spacing: 5) {
+                    ForEach([M3ShapeKind.clover, .sunny, .flower], id: \.self) { kind in
+                        kind.shape.fill(p.tertiary.opacity(0.55)).frame(width: 12, height: 12)
+                    }
+                }
+            }
             Text(Quotes.all[index])
                 .font(.system(size: 18, weight: .medium, design: .rounded))
                 .foregroundStyle(p.onTertiaryContainer)

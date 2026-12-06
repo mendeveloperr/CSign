@@ -81,6 +81,89 @@ enum M3Accent: String, CaseIterable, Identifiable {
     }
 }
 
+// MARK: - Interface styles
+
+/// Surface family: neutral dark, true-black AMOLED, or surfaces tinted by the accent.
+enum M3SurfaceStyle: String, CaseIterable, Identifiable {
+    case dark, amoled, tinted
+    var id: String { rawValue }
+    var title: String {
+        switch self {
+        case .dark: return "Тёмная"
+        case .amoled: return "AMOLED"
+        case .tinted: return "Тонированная"
+        }
+    }
+    var subtitle: String {
+        switch self {
+        case .dark: return "Нейтральные серые поверхности"
+        case .amoled: return "Чистый чёрный, экономит заряд OLED"
+        case .tinted: return "Поверхности с оттенком акцента"
+        }
+    }
+}
+
+/// Shape language for icons, avatars and accents.
+enum M3ShapeStyle: String, CaseIterable, Identifiable {
+    case expressive, rounded, circle
+    var id: String { rawValue }
+    var title: String {
+        switch self {
+        case .expressive: return "Экспрессивные"
+        case .rounded: return "Скруглённые"
+        case .circle: return "Круглые"
+        }
+    }
+}
+
+struct M3Style: Equatable {
+    var shapes: M3ShapeStyle = .expressive
+    var isExpressive: Bool { shapes == .expressive }
+}
+
+private struct M3StyleKey: EnvironmentKey {
+    static let defaultValue = M3Style()
+}
+
+extension M3Palette {
+    func with(surface style: M3SurfaceStyle) -> M3Palette {
+        var p = self
+        switch style {
+        case .dark:
+            break
+        case .amoled:
+            p.surface = .black
+            p.surfaceDim = .black
+            p.surfaceContainerLowest = .black
+            p.surfaceContainerLow = Color(hex: 0x0E0E10)
+            p.surfaceContainer = Color(hex: 0x141416)
+            p.surfaceContainerHigh = Color(hex: 0x1C1C1F)
+            p.surfaceContainerHighest = Color(hex: 0x26262A)
+        case .tinted:
+            p.surface = Color.mix(p.surface, primary, 0.05)
+            p.surfaceDim = Color.mix(p.surfaceDim, primary, 0.04)
+            p.surfaceContainerLowest = Color.mix(p.surfaceContainerLowest, primary, 0.03)
+            p.surfaceContainerLow = Color.mix(p.surfaceContainerLow, primary, 0.07)
+            p.surfaceContainer = Color.mix(p.surfaceContainer, primary, 0.09)
+            p.surfaceContainerHigh = Color.mix(p.surfaceContainerHigh, primary, 0.11)
+            p.surfaceContainerHighest = Color.mix(p.surfaceContainerHighest, primary, 0.13)
+            p.outlineVariant = Color.mix(p.outlineVariant, primary, 0.15)
+        }
+        return p
+    }
+}
+
+extension Color {
+    static func mix(_ a: Color, _ b: Color, _ t: CGFloat) -> Color {
+        var (r1, g1, b1, a1): (CGFloat, CGFloat, CGFloat, CGFloat) = (0, 0, 0, 0)
+        var (r2, g2, b2, a2): (CGFloat, CGFloat, CGFloat, CGFloat) = (0, 0, 0, 0)
+        UIColor(a).getRed(&r1, green: &g1, blue: &b1, alpha: &a1)
+        UIColor(b).getRed(&r2, green: &g2, blue: &b2, alpha: &a2)
+        return Color(.sRGB, red: r1 + (r2 - r1) * t, green: g1 + (g2 - g1) * t,
+                     blue: b1 + (b2 - b1) * t, opacity: a1 + (a2 - a1) * t)
+    }
+}
+
 private struct M3PaletteKey: EnvironmentKey {
     static let defaultValue = M3Accent.lavender.palette
 }
@@ -89,6 +172,11 @@ extension EnvironmentValues {
     var m3: M3Palette {
         get { self[M3PaletteKey.self] }
         set { self[M3PaletteKey.self] = newValue }
+    }
+
+    var m3Style: M3Style {
+        get { self[M3StyleKey.self] }
+        set { self[M3StyleKey.self] = newValue }
     }
 }
 

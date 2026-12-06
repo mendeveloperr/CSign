@@ -4,6 +4,7 @@ struct SettingsView: View {
     @EnvironmentObject private var model: AppModel
     @EnvironmentObject private var logger: AppLogger
     @Environment(\.m3) private var p
+    @Environment(\.m3Style) private var style
 
     var body: some View {
         M3Screen(title: "Настройки") {
@@ -48,8 +49,8 @@ struct SettingsView: View {
                 Text(String(model.userName.prefix(1)).uppercased())
                     .font(M3Font.headlineSmall)
                     .foregroundStyle(p.onPrimaryContainer)
-                    .frame(width: 56, height: 56)
-                    .background(p.primaryContainer, in: Circle())
+                    .frame(width: 60, height: 60)
+                    .background(p.primaryContainer, in: m3BadgeShape(style, key: "avatar-cookie", size: 60))
                 VStack(alignment: .leading, spacing: 2) {
                     Text(model.userName).font(M3Font.titleLarge).foregroundStyle(p.onSurface)
                     Text("Профиль и приветствие").font(M3Font.bodyMedium).foregroundStyle(p.onSurfaceVariant)
@@ -137,6 +138,44 @@ struct AppearanceSettingsView: View {
                 .m3Card(.standard)
             }
 
+            VStack(alignment: .leading, spacing: 10) {
+                Text("Фон").font(M3Font.labelLarge).foregroundStyle(p.primary).padding(.horizontal, 4)
+                VStack(spacing: 0) {
+                    ForEach(Array(M3SurfaceStyle.allCases.enumerated()), id: \.element) { i, s in
+                        if i > 0 { M3Divider() }
+                        Button {
+                            Haptics.tap()
+                            withAnimation(.easeInOut(duration: 0.3)) { model.surfaceRaw = s.rawValue }
+                        } label: {
+                            M3Row(icon: surfaceIcon(s), title: s.title, subtitle: s.subtitle) {
+                                Image(systemName: model.surfaceStyle == s ? "largecircle.fill.circle" : "circle")
+                                    .font(.system(size: 20))
+                                    .foregroundStyle(model.surfaceStyle == s ? p.primary : p.outline)
+                            }
+                        }
+                        .buttonStyle(M3PressStyle())
+                    }
+                }
+                .padding(.vertical, 6)
+                .background(p.surfaceContainer, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
+            }
+
+            VStack(alignment: .leading, spacing: 12) {
+                Text("Форма элементов").font(M3Font.labelLarge).foregroundStyle(p.primary).padding(.horizontal, 4)
+                M3SegmentedButton(options: M3ShapeStyle.allCases.map { ($0, $0.title) },
+                                  selection: Binding(get: { model.shapeStyle }, set: { model.shapeRaw = $0.rawValue }))
+                HStack(spacing: 14) {
+                    ForEach(["star.fill", "bolt.fill", "heart.fill", "leaf.fill", "moon.fill"], id: \.self) { icon in
+                        M3IconBadge(systemName: icon, tint: p.onPrimaryContainer, background: p.primaryContainer, size: 48)
+                    }
+                }
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, 8)
+            }
+            .m3Card(.standard)
+
+            AppIconPicker()
+
             M3Group(title: "Поведение") {
                 toggleRow("hand.tap.fill", "Тактильный отклик", "Лёгкая вибрация при нажатиях", $model.haptics)
                 M3Divider()
@@ -147,9 +186,17 @@ struct AppearanceSettingsView: View {
         }
     }
 
+    private func surfaceIcon(_ s: M3SurfaceStyle) -> String {
+        switch s {
+        case .dark: return "moon.fill"
+        case .amoled: return "circle.lefthalf.filled"
+        case .tinted: return "drop.fill"
+        }
+    }
+
     private func toggleRow(_ icon: String, _ title: String, _ subtitle: String, _ binding: Binding<Bool>) -> some View {
         M3Row(icon: icon, title: title, subtitle: subtitle) {
-            Toggle("", isOn: binding).labelsHidden().tint(p.primary)
+            Toggle("", isOn: binding).toggleStyle(.m3).labelsHidden().fixedSize()
         }
     }
 
@@ -167,6 +214,63 @@ struct AppearanceSettingsView: View {
             M3LinearProgress(value: 0.62)
         }
         .m3Card(.low)
+    }
+}
+
+// MARK: - App icon picker
+
+struct AppIconPicker: View {
+    @Environment(\.m3) private var p
+    @State private var current = "AppIcon"
+    @State private var errorText: String?
+
+    private let columns = Array(repeating: GridItem(.flexible(), spacing: 12), count: 4)
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Text("Иконка приложения").font(M3Font.labelLarge).foregroundStyle(p.primary)
+            LazyVGrid(columns: columns, spacing: 16) {
+                ForEach(AppIconOption.all) { option in
+                    let selected = current == option.id
+                    Button {
+                        Haptics.tap()
+                        Task {
+                            do {
+                                try await AppIconManager.set(option)
+                                withAnimation(.spring(response: 0.35, dampingFraction: 0.75)) { current = option.id }
+                            } catch {
+                                errorText = error.localizedDescription
+                                AppLogger.shared.log("Смена иконки: \(error.localizedDescription)", .error)
+                            }
+                        }
+                    } label: {
+                        VStack(spacing: 6) {
+                            Image(option.previewAsset)
+                                .resizable()
+                                .scaledToFill()
+                                .frame(width: 60, height: 60)
+                                .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+                                .overlay(
+                                    RoundedRectangle(cornerRadius: 17, style: .continuous)
+                                        .stroke(selected ? p.primary : .clear, lineWidth: 2.5)
+                                        .padding(-4)
+                                )
+                                .scaleEffect(selected ? 1 : 0.94)
+                            Text(option.title)
+                                .font(M3Font.labelMedium)
+                                .foregroundStyle(selected ? p.onSurface : p.onSurfaceVariant)
+                                .lineLimit(1)
+                        }
+                    }
+                    .buttonStyle(M3PressStyle())
+                }
+            }
+        }
+        .m3Card(.standard)
+        .onAppear { current = AppIconManager.current }
+        .alert("Иконка", isPresented: Binding(get: { errorText != nil }, set: { if !$0 { errorText = nil } })) {
+            Button("OK", role: .cancel) {}
+        } message: { Text(errorText ?? "") }
     }
 }
 
@@ -224,7 +328,7 @@ struct EngineSettingsView: View {
 
             M3Group(title: "Установка") {
                 M3Row(icon: "bolt.fill", title: "Ставить сразу после подписи", subtitle: "Без лишнего нажатия") {
-                    Toggle("", isOn: $model.autoInstall).labelsHidden().tint(p.primary)
+                    Toggle("", isOn: $model.autoInstall).toggleStyle(.m3).labelsHidden().fixedSize()
                 }
             }
 

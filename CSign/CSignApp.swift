@@ -22,6 +22,8 @@ struct CSignApp: App {
             .environmentObject(logger)
             .environmentObject(installer)
             .environment(\.m3, model.palette)
+            .environment(\.m3Style, model.style)
+            .onOpenURL { model.handleOpen($0) }
             .tint(model.palette.primary)
             .preferredColorScheme(.dark)
             .onAppear {

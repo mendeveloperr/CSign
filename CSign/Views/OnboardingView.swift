@@ -33,14 +33,23 @@ struct OnboardingView: View {
         VStack(spacing: 28) {
             Spacer()
             ZStack {
-                RoundedRectangle(cornerRadius: 44, style: .continuous)
+                M3ShapeKind.cookie12.shape
                     .fill(p.primaryContainer)
-                    .frame(width: 132, height: 132)
-                    .rotationEffect(.degrees(appear ? 8 : -20))
-                RoundedRectangle(cornerRadius: 44, style: .continuous)
+                    .frame(width: 168, height: 168)
+                    .rotationEffect(.degrees(appear ? 30 : -40))
+                M3ShapeKind.cookie9.shape
                     .fill(p.primary)
-                    .frame(width: 132, height: 132)
-                    .rotationEffect(.degrees(appear ? -6 : 0))
+                    .frame(width: 136, height: 136)
+                    .rotationEffect(.degrees(appear ? -12 : 20))
+                M3ShapeKind.clover.shape
+                    .fill(p.tertiary)
+                    .frame(width: 40, height: 40)
+                    .offset(x: 70, y: -64)
+                    .rotationEffect(.degrees(appear ? 0 : -90))
+                M3ShapeKind.sunny.shape
+                    .fill(p.secondaryContainer)
+                    .frame(width: 30, height: 30)
+                    .offset(x: -76, y: 60)
                 Image(systemName: "signature")
                     .font(.system(size: 56, weight: .semibold))
                     .foregroundStyle(p.onPrimary)
@@ -104,7 +113,7 @@ struct OnboardingView: View {
     private var nameStep: some View {
         VStack(alignment: .leading, spacing: 20) {
             Spacer()
-            M3IconBadge(systemName: "hand.wave.fill", tint: p.onTertiaryContainer, background: p.tertiaryContainer, size: 64)
+            M3IconBadge(systemName: "hand.wave.fill", tint: p.onTertiaryContainer, background: p.tertiaryContainer, size: 72, shape: .flower)
             Text("Как к вам обращаться?")
                 .font(M3Font.headlineMedium)
                 .foregroundStyle(p.onSurface)

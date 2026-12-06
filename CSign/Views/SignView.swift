@@ -1,30 +1,14 @@
 import SwiftUI
 import UniformTypeIdentifiers
 
-extension UTType {
-    static let ipa = UTType(filenameExtension: "ipa") ?? .data
-    static let mobileProvision = UTType(filenameExtension: "mobileprovision") ?? .data
-    static let p12File = UTType(filenameExtension: "p12") ?? .pkcs12
-}
-
-/// Copies a picked (security-scoped) file into our sandbox.
-func importPickedFile(_ url: URL, into folder: URL = Storage.work) throws -> URL {
-    let scoped = url.startAccessingSecurityScopedResource()
-    defer { if scoped { url.stopAccessingSecurityScopedResource() } }
-    let dest = folder.appendingPathComponent(url.lastPathComponent)
-    try? FileManager.default.removeItem(at: dest)
-    try FileManager.default.copyItem(at: url, to: dest)
-    return dest
-}
-
 struct SignView: View {
     @EnvironmentObject private var model: AppModel
     @EnvironmentObject private var installer: Installer
     @Environment(\.m3) private var p
+    @Environment(\.m3Style) private var style
 
     @State private var ipaURL: URL?
     @State private var ipaInfo: AppInfo?
-    @State private var showImporter = false
     @State private var showCertSheet = false
     @State private var showOptions = false
     @State private var options = SignOptions()
@@ -43,16 +27,16 @@ struct SignView: View {
             optionsStep
             actionArea
         }
-        .fileImporter(isPresented: $showImporter, allowedContentTypes: [.ipa]) { res in
-            switch res {
-            case .success(let url): pickIPA(url)
-            case .failure(let error): errorText = error.localizedDescription
-            }
+        .onAppear(perform: consumePending)
+        .onChange(of: model.pendingIPA) { _ in consumePending() }
+        .onChange(of: model.pendingCertificateFiles) { files in
+            if !files.isEmpty { showCertSheet = true }
         }
         .sheet(isPresented: $showCertSheet) {
             CertificateImportSheet()
                 .environmentObject(model)
                 .environment(\.m3, p)
+                .environment(\.m3Style, style)
         }
         .alert("Ошибка", isPresented: Binding(get: { errorText != nil }, set: { if !$0 { errorText = nil } })) {
             Button("OK", role: .cancel) {}
@@ -90,7 +74,7 @@ struct SignView: View {
                             .font(M3Font.bodyMedium).foregroundStyle(p.onSurfaceVariant).lineLimit(2)
                     }
                     Spacer()
-                    Button { showImporter = true } label: {
+                    Button { pickIPAFile() } label: {
                         Image(systemName: "arrow.triangle.2.circlepath")
                             .font(.system(size: 15, weight: .semibold))
                             .foregroundStyle(p.onSurfaceVariant)
@@ -101,7 +85,7 @@ struct SignView: View {
                 }
             } else {
                 Button {
-                    Haptics.tap(); showImporter = true
+                    Haptics.tap(); pickIPAFile()
                 } label: {
                     VStack(spacing: 10) {
                         Image(systemName: "square.and.arrow.down.on.square")
@@ -192,7 +176,7 @@ struct SignView: View {
                                 .font(M3Font.bodyMedium).foregroundStyle(p.onSurfaceVariant)
                         }
                     }
-                    .tint(p.primary)
+                    .toggleStyle(.m3)
                     .padding(.horizontal, 4)
                 }
                 .transition(.opacity.combined(with: .move(edge: .top)))
@@ -207,8 +191,8 @@ struct SignView: View {
     private var actionArea: some View {
         if isSigning {
             VStack(alignment: .leading, spacing: 12) {
-                HStack {
-                    ProgressView().tint(p.primary)
+                HStack(spacing: 12) {
+                    M3LoadingIndicator(size: 40, contained: true)
                     Text(stage).font(M3Font.titleMedium).foregroundStyle(p.onSurface)
                     Spacer()
                     Text("\(Int(progress * 100))%").font(M3Font.labelLarge).foregroundStyle(p.primary)
@@ -219,7 +203,7 @@ struct SignView: View {
         } else if let result {
             VStack(alignment: .leading, spacing: 14) {
                 HStack(spacing: 14) {
-                    M3IconBadge(systemName: "checkmark", tint: p.onPrimary, background: p.success, size: 44)
+                    M3IconBadge(systemName: "checkmark", tint: p.onPrimary, background: p.success, size: 44, shape: .sunny)
                     VStack(alignment: .leading, spacing: 2) {
                         Text("Подписано").font(M3Font.titleMedium).foregroundStyle(p.onSurface)
                         Text("\(result.name) \(result.version)").font(M3Font.bodyMedium).foregroundStyle(p.onSurfaceVariant)
@@ -272,16 +256,30 @@ struct SignView: View {
         .m3Card(.standard)
     }
 
-    private func pickIPA(_ url: URL) {
-        do {
-            let local = try importPickedFile(url)
-            ipaURL = local
-            ipaInfo = SigningEngine.peek(ipa: local)
-            result = nil
-            AppLogger.shared.log("Выбран IPA: \(local.lastPathComponent) (\(Storage.sizeString(local)))")
-        } catch {
-            errorText = "Не удалось открыть файл: \(error.localizedDescription)"
+    private func pickIPAFile() {
+        DocumentPicker.shared.pick(types: [.item]) { urls in
+            guard let url = urls.first else { return }
+            pickIPA(url)
         }
+    }
+
+    private func consumePending() {
+        if let url = model.pendingIPA {
+            model.pendingIPA = nil
+            pickIPA(url)
+        }
+        if !model.pendingCertificateFiles.isEmpty { showCertSheet = true }
+    }
+
+    private func pickIPA(_ local: URL) {
+        guard ImportKind(local) == .ipa else {
+            errorText = "Это не IPA: \(local.lastPathComponent)"
+            return
+        }
+        ipaURL = local
+        ipaInfo = SigningEngine.peek(ipa: local)
+        result = nil
+        AppLogger.shared.log("Выбран IPA: \(local.lastPathComponent) (\(Storage.sizeString(local)))")
     }
 
     private func sign() {
@@ -334,9 +332,6 @@ struct CertificateImportSheet: View {
     @Environment(\.m3) private var p
     @Environment(\.dismiss) private var dismiss
 
-    private enum Target { case p12, provision }
-    @State private var target: Target = .p12
-    @State private var showImporter = false
     @State private var p12URL: URL?
     @State private var provisionURL: URL?
     @State private var password = ""
@@ -353,12 +348,19 @@ struct CertificateImportSheet: View {
                         .padding(.horizontal, 4)
 
                     M3Group {
-                        pickRow(icon: "key.fill", title: "Сертификат .p12", url: p12URL) { target = .p12; showImporter = true }
+                        pickRow(icon: "key.fill", title: "Сертификат .p12", url: p12URL) { pick(multiple: false) }
                         M3Divider()
                         pickRow(icon: "doc.badge.gearshape", title: "Профиль .mobileprovision", url: provisionURL) {
-                            target = .provision; showImporter = true
+                            pick(multiple: false)
                         }
                     }
+
+                    Button {
+                        Haptics.tap(); pick(multiple: true)
+                    } label: {
+                        Label("Выбрать оба файла сразу", systemImage: "doc.on.doc")
+                    }
+                    .m3Button(.tonal, fullWidth: true)
 
                     M3TextField(label: "Пароль от .p12", text: $password, icon: "lock", secure: true)
 
@@ -383,20 +385,36 @@ struct CertificateImportSheet: View {
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Отмена") { dismiss() } }
             }
-            .fileImporter(isPresented: $showImporter,
-                          allowedContentTypes: target == .p12 ? [.p12File, .pkcs12] : [.mobileProvision]) { res in
-                guard case .success(let url) = res else { return }
-                do {
-                    let local = try importPickedFile(url)
-                    if target == .p12 { p12URL = local } else { provisionURL = local }
-                    errorText = nil
-                } catch {
-                    errorText = error.localizedDescription
-                }
-            }
         }
         .presentationDetents([.large])
         .presentationDragIndicator(.visible)
+        .onAppear(perform: consumePending)
+    }
+
+    /// Picks any file and sorts it by extension, so the picker never greys out .mobileprovision / .p12.
+    private func pick(multiple: Bool) {
+        DocumentPicker.shared.pick(types: [.item], multiple: multiple) { urls in
+            accept(urls)
+        }
+    }
+
+    private func accept(_ urls: [URL]) {
+        var unknown: [String] = []
+        for url in urls {
+            switch ImportKind(url) {
+            case .p12: p12URL = url
+            case .provision: provisionURL = url
+            default: unknown.append(url.lastPathComponent)
+            }
+        }
+        errorText = unknown.isEmpty ? nil : "Не подходит: \(unknown.joined(separator: ", ")). Нужны .p12 и .mobileprovision"
+        if !urls.isEmpty { AppLogger.shared.log("Выбраны файлы сертификата: \(urls.map(\.lastPathComponent).joined(separator: ", "))") }
+    }
+
+    private func consumePending() {
+        guard !model.pendingCertificateFiles.isEmpty else { return }
+        accept(model.pendingCertificateFiles)
+        model.pendingCertificateFiles = []
     }
 
     private func pickRow(icon: String, title: String, url: URL?, action: @escaping () -> Void) -> some View {

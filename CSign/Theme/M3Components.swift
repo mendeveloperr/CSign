@@ -99,17 +99,24 @@ struct M3PressStyle: ButtonStyle {
 
 struct M3IconBadge: View {
     @Environment(\.m3) private var p
+    @Environment(\.m3Style) private var style
     var systemName: String
     var tint: Color?
     var background: Color?
     var size: CGFloat = 40
+    var shape: M3ShapeKind?
 
     var body: some View {
         Image(systemName: systemName)
-            .font(.system(size: size * 0.45, weight: .semibold))
+            .font(.system(size: size * (style.isExpressive ? 0.4 : 0.45), weight: .semibold))
             .foregroundStyle(tint ?? p.onSecondaryContainer)
             .frame(width: size, height: size)
-            .background(background ?? p.secondaryContainer, in: RoundedRectangle(cornerRadius: size * 0.32, style: .continuous))
+            .background(background ?? p.secondaryContainer, in: badgeShape)
+    }
+
+    private var badgeShape: AnyShape {
+        if let shape, style.isExpressive { return AnyShape(shape.shape) }
+        return m3BadgeShape(style, key: systemName, size: size)
     }
 }
 
