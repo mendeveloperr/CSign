@@ -15,7 +15,7 @@ jobs:
     runs-on: macos-15
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
       - name: Select Xcode
         run: sudo xcode-select -s /Applications/Xcode_16.4.app || true
@@ -42,17 +42,22 @@ jobs:
 
       - name: Package IPA
         run: |
+          APP=build/CSign.xcarchive/Products/Applications/CSign.app
+          VER=$(/usr/libexec/PlistBuddy -c "Print CFBundleShortVersionString" "$APP/Info.plist")
+          NAME="CSign-v${VER}-b${{ github.run_number }}"
+          echo "IPA_NAME=$NAME" >> "$GITHUB_ENV"
           mkdir -p build/Payload
-          cp -R build/CSign.xcarchive/Products/Applications/CSign.app build/Payload/
-          cd build && zip -qry CSign.ipa Payload
+          cp -R "$APP" build/Payload/
+          cd build && zip -qry "$NAME.ipa" Payload
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v5
+        continue-on-error: true
         with:
-          name: CSign-ipa
-          path: build/CSign.ipa
+          name: ${{ env.IPA_NAME }}
+          path: build/${{ env.IPA_NAME }}.ipa
 
       - name: Publish release
         if: startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v2
         with:
-          files: build/CSign.ipa
+          files: build/${{ env.IPA_NAME }}.ipa
