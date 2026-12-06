@@ -126,7 +126,8 @@ final class Installer: ObservableObject {
                              URLQueryItem(name: "version", value: version),
                              URLQueryItem(name: "fetchurl", value: fetchURL)]
         // `+` must be escaped too, otherwise generators read it as a space
-        comps?.percentEncodedQuery = comps?.percentEncodedQuery?.replacingOccurrences(of: "+", with: "%2B")
+        let escapedQuery = comps?.percentEncodedQuery?.replacingOccurrences(of: "+", with: "%2B")
+        comps?.percentEncodedQuery = escapedQuery
         guard let manifest = comps?.url?.absoluteString,
               let encoded = manifest.addingPercentEncoding(withAllowedCharacters: .alphanumerics),
               let itms = URL(string: "itms-services://?action=download-manifest&url=\(encoded)") else {
