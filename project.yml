@@ -47,11 +47,13 @@ targets:
         product: Zupersign
       - package: xtool-core
         product: SignerSupport
+      - package: xtool-core
+        product: OpenSSL
       - package: ZIPFoundation
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.csign.app
-        MARKETING_VERSION: "1.1.0"
+        MARKETING_VERSION: "1.1.1"
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         ASSETCATALOG_COMPILER_ALTERNATE_APPICON_NAMES: "IconOcean IconMint IconPeach IconRose IconAmoled IconLight"
         CURRENT_PROJECT_VERSION: "1"

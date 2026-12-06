@@ -236,9 +236,9 @@ struct M3TextField: View {
             }
             Group {
                 if secure {
-                    SecureField(label, text: $text)
+                    SecureField("", text: $text, prompt: Text(label).foregroundColor(p.onSurfaceVariant))
                 } else {
-                    TextField(label, text: $text)
+                    TextField("", text: $text, prompt: Text(label).foregroundColor(p.onSurfaceVariant))
                 }
             }
             .focused($focused)

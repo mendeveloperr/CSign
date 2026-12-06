@@ -62,14 +62,42 @@ struct SigningIdentity {
     var privateKeyPEM: Data
     var commonName: String
 
+    private init(der: Data, pem: Data, name: String) {
+        certificateDER = der
+        privateKeyPEM = pem
+        commonName = name
+    }
+
     init(p12: Data, password: String) throws {
+        do {
+            self = try SigningIdentity(securityP12: p12, password: password)
+            logEvent("p12 открыт через Security.framework")
+            return
+        } catch {
+            // Modern p12 (AES-256 / PBKDF2 / SHA-256 MAC, e.g. made by OpenSSL 3) is rejected by
+            // SecPKCS12Import with errSecDecode (-26275). OpenSSL reads both formats.
+            logEvent("Security.framework: \(error.localizedDescription). Пробую OpenSSL", .warning)
+        }
+        do {
+            let parsed = try OpenSSLP12.parse(p12, password: password)
+            self = SigningIdentity(der: parsed.certificateDER, pem: parsed.privateKeyPEM, name: parsed.commonName)
+            logEvent("p12 открыт через OpenSSL")
+        } catch OpenSSLP12.Failure.wrongPassword {
+            throw SignError.message("Неверный пароль от сертификата")
+        } catch OpenSSLP12.Failure.other(let text) {
+            throw SignError.message("Не удалось открыть .p12: \(text)")
+        }
+    }
+
+    private init(securityP12 p12: Data, password: String) throws {
         let options = [kSecImportExportPassphrase as String: password] as CFDictionary
         var items: CFArray?
         let status = SecPKCS12Import(p12 as CFData, options, &items)
         switch status {
         case errSecSuccess: break
-        case errSecAuthFailed: throw SignError.message("Неверный пароль от сертификата")
-        default: throw SignError.message("Не удалось открыть .p12 (код \(status))")
+        case errSecAuthFailed: throw SignError.message("неверный пароль (\(status))")
+        case errSecDecode: throw SignError.message("формат .p12 не поддерживается (\(status))")
+        default: throw SignError.message("код \(status)")
         }
         guard let first = (items as? [[String: Any]])?.first,
               let idRef = first[kSecImportItemIdentity as String] else {
