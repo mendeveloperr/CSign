@@ -30,10 +30,6 @@ struct SettingsView: View {
                 }
             }
 
-            M3Group(title: "Сообщество") {
-                TelegramChannelRow()
-            }
-
             M3Group(title: "Система") {
                 NavigationLink { LogsView() } label: {
                     M3Row(icon: "doc.text.magnifyingglass", title: "Логи приложения", subtitle: "\(logger.entries.count) записей")
@@ -603,33 +599,6 @@ struct LogsView: View {
     }
 }
 
-// MARK: - Telegram
-
-enum Links {
-    static let telegram = URL(string: "https://t.me/CropDeveloper")!
-}
-
-struct TelegramChannelRow: View {
-    @Environment(\.m3) private var p
-    @Environment(\.openURL) private var openURL
-
-    var body: some View {
-        Button {
-            Haptics.tap()
-            openURL(Links.telegram)
-        } label: {
-            M3Row(icon: "paperplane.fill", title: "Telegram-канал CropDev",
-                  subtitle: "Новости, обновления и новые билды",
-                  iconTint: .white, iconBackground: Color(hex: 0x2AABEE)) {
-                Image(systemName: "arrow.up.right")
-                    .font(.system(size: 13, weight: .bold))
-                    .foregroundStyle(p.outline)
-            }
-        }
-        .buttonStyle(M3PressStyle())
-    }
-}
-
 // MARK: - About
 
 struct AboutView: View {
@@ -650,7 +619,7 @@ struct AboutView: View {
             .padding(.vertical, 20)
 
             M3Group(title: "Автор") {
-                TelegramChannelRow()
+                M3Row(icon: "heart.fill", title: "Сделано CropDev с любовью") { EmptyView() }
             }
 
             M3Group(title: "Компоненты") {
